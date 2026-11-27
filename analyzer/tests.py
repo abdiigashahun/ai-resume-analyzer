@@ -256,6 +256,28 @@ class GeminiServiceTests(TestCase):
         with self.assertRaises(QuotaExceededError):
             analyze_resume_with_gemini("Resume text", api_key="test-key", client=mock_client)
 
+    def test_transient_503_maps_to_friendly_ai_service_error(self):
+        class FakeUnavailableError(Exception):
+            code = 503
+            status = "UNAVAILABLE"
+
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = FakeUnavailableError("High demand")
+        with self.assertRaisesMessage(AIServiceError, "high demand"):
+            analyze_resume_with_gemini("Resume text", api_key="test-key", client=mock_client)
+
+    @patch("analyzer.services.genai.Client")
+    def test_client_configured_with_v1beta_http_options(self, mock_client_cls):
+        mock_instance = mock_client_cls.return_value
+        mock_instance.models.generate_content.return_value = SimpleNamespace(
+            parsed=ResumeAnalysisSchema.model_validate(SAMPLE_ANALYSIS_PAYLOAD),
+            text=None,
+        )
+        analyze_resume_with_gemini("Resume text", api_key="test-key")
+        _, kwargs = mock_client_cls.call_args
+        self.assertEqual(kwargs["api_key"], "test-key")
+        self.assertEqual(kwargs["http_options"].api_version, "v1beta")
+
 
 class RateLimitTests(TestCase):
     def test_enforces_daily_limit_per_ip_and_supports_refund(self):

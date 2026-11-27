@@ -13,6 +13,7 @@ from django.db.models import F
 from django.utils import timezone
 from google import genai
 from google.genai import errors as genai_errors
+from google.genai import types as genai_types
 from pydantic import BaseModel, Field, ValidationError
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -303,6 +304,13 @@ def _is_quota_error(exc: Exception) -> bool:
     return code == 429 or "resource_exhausted" in status.lower() or "quota" in message or "rate limit" in message
 
 
+def _is_transient_unavailable(exc: Exception) -> bool:
+    code = getattr(exc, "code", None)
+    status = str(getattr(exc, "status", "") or "")
+    message = str(exc).lower()
+    return code == 503 or "unavailable" in status.lower() or "high demand" in message
+
+
 def analyze_resume_with_gemini(
     resume_text: str,
     job_description: str = "",
@@ -320,7 +328,10 @@ def analyze_resume_with_gemini(
             raise AIConfigurationError(
                 "Gemini API key is not configured on the server. Please set GEMINI_API_KEY."
             )
-        client = genai.Client(api_key=resolved_key)
+        client = genai.Client(
+            api_key=resolved_key,
+            http_options=genai_types.HttpOptions(api_version="v1beta"),
+        )
 
     prompt = build_analysis_prompt(resume_text, job_description)
 
@@ -339,6 +350,10 @@ def analyze_resume_with_gemini(
             raise QuotaExceededError(
                 "The AI analysis service has temporarily reached its usage quota. Please try again later."
             ) from exc
+        if _is_transient_unavailable(exc):
+            raise AIServiceError(
+                "The AI model is temporarily experiencing high demand. Please wait a few seconds and try again."
+            ) from exc
         raise AIServiceError(
             "Unable to reach the AI analysis service right now. Please try again in a moment."
         ) from exc
@@ -346,6 +361,10 @@ def analyze_resume_with_gemini(
         if _is_quota_error(exc):
             raise QuotaExceededError(
                 "The AI analysis service has temporarily reached its usage quota. Please try again later."
+            ) from exc
+        if _is_transient_unavailable(exc):
+            raise AIServiceError(
+                "The AI model is temporarily experiencing high demand. Please wait a few seconds and try again."
             ) from exc
         raise AIServiceError(
             "An unexpected error occurred while analyzing your resume. Please try again."
