@@ -2,14 +2,9 @@
 
 A full-stack Django web application that evaluates PDF resumes using Google Gemini and returns structured, actionable feedback: an overall score out of 100, key strengths, weaknesses, missing job-description keywords, ATS-friendliness recommendations, and rewritten bullet-point suggestions.
 
-**Live Demo:** `[Live Demo Link Placeholder — e.g. https://ai-resume-analyzer.onrender.com]`
+**Live Demo:** `[https://ai-resume-analyzer-207a.onrender.com]`
 
-## Screenshots
 
-> Add screenshots of the landing page and analysis report here after deployment.
->
-> - `docs/screenshots/landing.png` — Drag-and-drop upload page and job description input
-> - `docs/screenshots/results.png` — Score gauge, keyword gaps, and rewritten bullet suggestions
 
 ## Features
 
