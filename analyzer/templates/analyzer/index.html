@@ -1,0 +1,214 @@
+{% extends "analyzer/base.html" %}
+{% load static %}
+
+{% block title %}AI Resume Analyzer — Instant ATS &amp; Recruiter Feedback{% endblock %}
+
+{% block content %}
+<section class="relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-indigo-50/70 via-white to-slate-50 pointer-events-none"></div>
+
+    <div class="relative max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-14">
+        <div class="text-center max-w-3xl mx-auto mb-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 mb-4">
+                Privacy-First &bull; Zero Disk Storage
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Get actionable AI feedback on your resume in seconds
+            </h1>
+            <p class="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+                Upload your PDF resume and optionally paste a target job description. Receive a 0–100 score,
+                keyword gap analysis, ATS compatibility tips, and rewritten bullet points.
+            </p>
+        </div>
+
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+            {% if error_message %}
+            <div role="alert" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800 flex items-start gap-3">
+                <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                <div>
+                    <p class="font-semibold">Unable to complete analysis</p>
+                    <p class="mt-0.5 text-rose-700">{{ error_message }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <div id="client-error-banner" class="hidden mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800 flex items-start gap-3" role="alert">
+                <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+                <div>
+                    <p class="font-semibold">Check your file</p>
+                    <p id="client-error-text" class="mt-0.5 text-rose-700"></p>
+                </div>
+            </div>
+
+            <form id="analyze-form" action="{% url 'analyzer:analyze' %}" method="post" enctype="multipart/form-data" class="space-y-6">
+                {% csrf_token %}
+
+                <div>
+                    <label for="resume-input" class="block text-sm font-semibold text-slate-800 mb-2">
+                        1. Upload your resume (PDF, max {{ max_file_mb }} MB)
+                    </label>
+
+                    <div
+                        id="drop-zone"
+                        tabindex="0"
+                        role="button"
+                        aria-label="Upload PDF resume by clicking or dragging and dropping"
+                        class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 sm:p-8 text-center cursor-pointer transition-all hover:border-indigo-400 hover:bg-indigo-50/30 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                        <input
+                            id="resume-input"
+                            name="resume"
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            class="sr-only"
+                        >
+
+                        <div id="drop-zone-empty" class="space-y-2">
+                            <div class="mx-auto w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                                </svg>
+                            </div>
+                            <p class="text-sm sm:text-base font-medium text-slate-700">
+                                <span class="text-indigo-600 font-semibold">Click to browse</span> or drag and drop your PDF here
+                            </p>
+                            <p class="text-xs text-slate-500">Text-based PDF only &bull; Up to {{ max_file_mb }} MB &bull; Never stored on disk</p>
+                        </div>
+
+                        <div id="drop-zone-selected" class="hidden flex-col sm:flex-row items-center justify-between gap-3 bg-indigo-50/70 border border-indigo-200 rounded-lg px-4 py-3 text-left">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-indigo-600 text-white shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                    </svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <p id="selected-file-name" class="text-sm font-semibold text-slate-900 truncate"></p>
+                                    <p id="selected-file-size" class="text-xs text-slate-600"></p>
+                                </div>
+                            </div>
+                            <button
+                                id="clear-file-btn"
+                                type="button"
+                                class="text-xs font-semibold text-slate-600 hover:text-rose-600 px-2.5 py-1.5 rounded-md hover:bg-white transition-colors shrink-0"
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="job-description" class="block text-sm font-semibold text-slate-800">
+                            2. Target job description <span class="font-normal text-slate-500">(optional)</span>
+                        </label>
+                        <span id="jd-counter" class="text-xs text-slate-400">0 / 10,000</span>
+                    </div>
+                    <textarea
+                        id="job-description"
+                        name="job_description"
+                        rows="5"
+                        maxlength="10000"
+                        placeholder="Paste the job posting here to get tailored missing-keyword detection and role alignment feedback..."
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow"
+                    >{{ job_description|default_if_none:"" }}</textarea>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                    <button
+                        id="submit-btn"
+                        type="submit"
+                        {% if remaining_analyses == 0 %}disabled{% endif %}
+                        class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                        </svg>
+                        <span>Analyze Resume</span>
+                    </button>
+                </div>
+            </form>
+
+            <div class="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs sm:text-sm text-slate-600">
+                    Don't have a PDF handy? Test the analyzer with a built-in sample resume.
+                </p>
+                <form id="demo-form" action="{% url 'analyzer:analyze' %}" method="post" class="w-full sm:w-auto">
+                    {% csrf_token %}
+                    <input type="hidden" name="mode" value="demo">
+                    <button
+                        id="demo-btn"
+                        type="submit"
+                        {% if remaining_analyses == 0 %}disabled{% endif %}
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+                        </svg>
+                        <span>Try demo</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 p-5">
+                <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                    </svg>
+                </div>
+                <h2 class="font-semibold text-slate-900 text-sm">Score &amp; Gap Breakdown</h2>
+                <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Clear 0–100 evaluation across impact, clarity, technical depth, and missing job keywords.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5">
+                <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                    </svg>
+                </div>
+                <h2 class="font-semibold text-slate-900 text-sm">Rewritten Bullet Points</h2>
+                <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Side-by-side bullet improvements turning passive job duties into measurable achievements.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5">
+                <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                    </svg>
+                </div>
+                <h2 class="font-semibold text-slate-900 text-sm">In-Memory Privacy</h2>
+                <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    PDF content is validated and parsed strictly in memory. Nothing is saved to disk or database.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" aria-live="polite">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-4">
+        <div class="mx-auto w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin"></div>
+        <div>
+            <h3 class="text-base font-bold text-slate-900">Analyzing your resume</h3>
+            <p id="loading-status" class="mt-1 text-sm text-slate-600">Validating PDF and extracting text...</p>
+        </div>
+        <p class="text-xs text-slate-400">Usually takes 5–12 seconds</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'analyzer/js/upload.js' %}" data-max-mb="{{ max_file_mb }}"></script>
+{% endblock %}

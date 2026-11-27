@@ -1,0 +1,245 @@
+{% extends "analyzer/base.html" %}
+
+{% block title %}Analysis Results ({{ analysis.overall_score }}/100) — AI Resume Analyzer{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-14 space-y-8">
+    <!-- Top action bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+                    {{ filename }}
+                </span>
+                {% if is_demo %}
+                <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    Demo Sample
+                </span>
+                {% endif %}
+                {% if has_job_description %}
+                <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    Tailored to Job Description
+                </span>
+                {% endif %}
+            </div>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Resume Analysis Report
+            </h1>
+        </div>
+
+        <a
+            href="{% url 'analyzer:index' %}"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors shrink-0"
+        >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            <span>Analyze Another Resume</span>
+        </a>
+    </div>
+
+    <!-- Score & Summary Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col md:flex-row items-center gap-8">
+        <div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
+            <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="10" />
+                <circle
+                    id="score-ring"
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="none"
+                    stroke="{{ score_meta.stroke_color }}"
+                    stroke-width="10"
+                    stroke-linecap="round"
+                    stroke-dasharray="326.73"
+                    stroke-dashoffset="326.73"
+                    data-score="{{ analysis.overall_score }}"
+                    class="transition-all duration-1000 ease-out"
+                />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span class="text-4xl font-extrabold {{ score_meta.text_color }}">{{ analysis.overall_score }}</span>
+                <span class="text-xs font-medium text-slate-400">out of 100</span>
+            </div>
+        </div>
+
+        <div class="flex-1 text-center md:text-left space-y-3">
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border {{ score_meta.badge_classes }}">
+                    {{ score_meta.label }}
+                </span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">Executive Summary</h2>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                {{ analysis.summary }}
+            </p>
+        </div>
+    </section>
+
+    <!-- Strengths & Weaknesses -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </span>
+                <h2 class="text-lg font-bold text-slate-900">Strengths</h2>
+            </div>
+            <ul class="space-y-3">
+                {% for item in analysis.strengths %}
+                <li class="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
+                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+                <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                    </svg>
+                </span>
+                <h2 class="text-lg font-bold text-slate-900">Areas to Improve</h2>
+            </div>
+            <ul class="space-y-3">
+                {% for item in analysis.weaknesses %}
+                <li class="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
+                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <!-- Missing Keywords & ATS Tips -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+                <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+                    </svg>
+                </span>
+                <h2 class="text-lg font-bold text-slate-900">Missing Keywords</h2>
+            </div>
+            {% if analysis.missing_keywords %}
+            <div class="flex flex-wrap gap-2">
+                {% for keyword in analysis.missing_keywords %}
+                <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                    + {{ keyword }}
+                </span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-slate-600">No major keyword gaps identified.</p>
+            {% endif %}
+        </section>
+
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-4">
+                <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                    </svg>
+                </span>
+                <h2 class="text-lg font-bold text-slate-900">ATS-Friendliness Tips</h2>
+            </div>
+            <ul class="space-y-3">
+                {% for tip in analysis.ats_tips %}
+                <li class="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
+                    <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                    <span>{{ tip }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+
+    <!-- Rewritten Bullet Suggestions -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="flex items-center gap-2.5 mb-6">
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                </svg>
+            </span>
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Rewritten Bullet Suggestions</h2>
+                <p class="text-xs sm:text-sm text-slate-500">Stronger phrasing with clearer ownership and measurable impact</p>
+            </div>
+        </div>
+
+        {% if analysis.bullet_suggestions %}
+        <div class="space-y-5">
+            {% for suggestion in analysis.bullet_suggestions %}
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-lg border border-slate-200 p-3.5">
+                        <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Original</span>
+                        <p class="text-sm text-slate-600 leading-relaxed">{{ suggestion.original }}</p>
+                    </div>
+                    <div class="bg-emerald-50/60 rounded-lg border border-emerald-200 p-3.5 relative">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Improved</span>
+                            <button
+                                type="button"
+                                class="copy-bullet-btn text-xs font-medium text-emerald-700 hover:text-emerald-900 bg-white/80 hover:bg-white border border-emerald-200 rounded-md px-2 py-0.5 transition-colors"
+                                data-copy-text="{{ suggestion.improved }}"
+                            >
+                                Copy
+                            </button>
+                        </div>
+                        <p class="text-sm font-medium text-slate-900 leading-relaxed">{{ suggestion.improved }}</p>
+                    </div>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600">
+                    <span class="font-semibold text-slate-800">Why this works:</span> {{ suggestion.reason }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-slate-600">No bullet rewrites were generated for this resume.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const ring = document.getElementById("score-ring");
+        if (ring) {
+            const score = Math.max(0, Math.min(100, Number(ring.dataset.score || 0)));
+            const circumference = 2 * Math.PI * 52;
+            const targetOffset = circumference - (score / 100) * circumference;
+            requestAnimationFrame(() => {
+                ring.style.strokeDashoffset = String(targetOffset);
+            });
+        }
+
+        document.querySelectorAll(".copy-bullet-btn").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+                const text = btn.getAttribute("data-copy-text") || "";
+                try {
+                    await navigator.clipboard.writeText(text);
+                    const originalLabel = btn.textContent;
+                    btn.textContent = "Copied!";
+                    setTimeout(() => {
+                        btn.textContent = originalLabel;
+                    }, 1500);
+                } catch (_err) {
+                    btn.textContent = "Select & Copy";
+                }
+            });
+        });
+    })();
+</script>
+{% endblock %}
